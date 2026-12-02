@@ -32,7 +32,7 @@ Requirements: Windows 10/11 or macOS with the DeepSeek Harness desktop app. Node
 
 **From npm** — nothing to download. Open **Plugins** in the sidebar, click **Add plugin**, type `@todrink/dsh-chime` in the package field (a version is optional, e.g. `@todrink/dsh-chime@1.0.0`), then click **Install**. Or ask your agent to run `plugin_manager` with `install_bundle` and the same name. A freshly published version takes a few minutes to reach a mirror registry such as npmmirror; if the install says the package is missing, pick the official npm registry in the dialog's **Registry** selector and retry.
 
-**From the release zip** — download `dsh-chime-1.0.3.zip` from [Releases](https://github.com/todrinkcho/dsh-chime/releases/latest), unzip it (the archive contains one top-level `@todrink/dsh-chime/` folder), then install that folder as a bundle:
+**From the release zip** — download `dsh-chime-1.0.4.zip` from [Releases](https://github.com/todrinkcho/dsh-chime/releases/latest), unzip it (the archive contains one top-level `@todrink/dsh-chime/` folder), then install that folder as a bundle:
 
 - **GUI** — **Plugins** → **Add plugin**, and pick the folder; or
 - **Agent** — ask your agent to run `plugin_manager` with `install_bundle` and the folder's absolute path.

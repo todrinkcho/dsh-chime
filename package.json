@@ -1,6 +1,6 @@
 {
   "name": "@todrink/dsh-chime",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "description": "Chime when a DeepSeek Harness turn finishes or the agent waits for your answer (Windows: sound + taskbar badge; macOS: sound).",
   "exports": {
