@@ -2,7 +2,7 @@
   "name": "@todrink/dsh-chime",
   "version": "1.0.3",
   "type": "module",
-  "description": "Chime and taskbar badge when a DeepSeek Harness turn finishes or the agent waits for your answer (Windows desktop shell).",
+  "description": "Chime when a DeepSeek Harness turn finishes or the agent waits for your answer (Windows: sound + taskbar badge; macOS: sound).",
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",
@@ -12,6 +12,7 @@
   "files": [
     "index.js",
     "helper/taskbar-helper.ps1",
+    "helper/chime-macos.sh",
     "assets/done.wav",
     "assets/ask.wav",
     "cordis.patch.yml",
@@ -30,14 +31,16 @@
     "taskbar",
     "overlay-badge",
     "chime",
-    "windows"
+    "windows",
+    "macos"
   ],
   "engines": {
     "node": ">=18",
     "dsh": ">=0.2.2-rc.5"
   },
   "os": [
-    "win32"
+    "win32",
+    "darwin"
   ],
   "scripts": {
     "check": "node --check index.js"

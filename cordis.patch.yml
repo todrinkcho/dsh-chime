@@ -1,7 +1,8 @@
 # Bundle patch for @todrink/dsh-chime.
 #
-# Windows-only behaviour: a chime and a taskbar overlay badge when a turn
-# finishes (green) or when the agent waits for the user (amber).
+# Windows: a chime plus a taskbar overlay badge when a turn finishes (green)
+# or when the agent waits for the user (amber).
+# macOS: the same chimes through /usr/bin/afplay; no Dock badge.
 - insert:
     - id: task-chime-badge
       name: '@todrink/dsh-chime'
