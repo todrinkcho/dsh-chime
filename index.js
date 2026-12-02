@@ -1,21 +1,26 @@
 /**
  * @todrink/dsh-chime — Host half.
  *
- * Turns the DeepSeek Harness taskbar button into a notification surface for the
- * Windows desktop shell:
+ * Turns a finished turn or a waiting question into a notification:
  *
- *  - a turn that finishes while nothing else runs   -> "ding" + green badge
- *  - a question / approval that waits for the user  -> soft two-note chime + amber badge
+ *  - a turn that finishes while nothing else runs   -> "ding" (+ green badge on Windows)
+ *  - a question / approval that waits for the user  -> soft two-note chime (+ amber badge on Windows)
  *
- * The badge lives on the taskbar button of the Harness window. Windows 11 draws
- * an overlay badge on the upper-right corner of that button, which matches the
- * "green dot in the corner" feel; the exact position belongs to Explorer.
+ * Windows: the badge lives on the taskbar button of the Harness window. Windows
+ * 11 draws an overlay badge on the upper-right corner of that button, which
+ * matches the "green dot in the corner" feel; the exact position belongs to
+ * Explorer.
  *
- * Everything that touches Win32 lives in `helper/taskbar-helper.ps1`, which this
- * half spawns as one long-lived hidden process. The two sides talk through a
- * small JSON command file, so the helper keeps working across Host reloads and
- * never needs a socket. The helper also exits on its own when this process goes
- * away, and a focused window counts as "read": the badge is dismissed.
+ * macOS: sound only. The Dock badge is intentionally not touched: this Host
+ * half does not receive Electron's `app` object, and faking it through
+ * `osascript` would not be the app's real badge.
+ *
+ * Everything Win32-specific lives in `helper/taskbar-helper.ps1`; macOS uses
+ * `helper/chime-macos.sh` with `/usr/bin/afplay`. Both are long-lived children
+ * that read the same small JSON command file, so the Host half keeps one code
+ * path and the helpers never need a socket. A helper exits on its own when this
+ * process goes away. On Windows a focused window counts as "read": the badge is
+ * dismissed.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, renameSync, appendFileSync, statSync } from 'node:fs';
@@ -27,6 +32,7 @@ export const name = '@todrink/dsh-chime';
 
 const PACKAGE_ROOT = fileURLToPath(new URL('.', import.meta.url));
 const HELPER_SCRIPT = join(PACKAGE_ROOT, 'helper', 'taskbar-helper.ps1');
+const MAC_HELPER_SCRIPT = join(PACKAGE_ROOT, 'helper', 'chime-macos.sh');
 const DONE_WAV = join(PACKAGE_ROOT, 'assets', 'done.wav');
 const ASK_WAV = join(PACKAGE_ROOT, 'assets', 'ask.wav');
 
@@ -107,7 +113,9 @@ function resolveRuntimeDir() {
 export function apply(ctx, rawConfig) {
   const config = readConfig(rawConfig);
   if (!config.enabled) return;
-  if (process.platform !== 'win32') return;
+  const platform = process.platform;
+  if (platform !== 'win32' && platform !== 'darwin') return;
+  const isMac = platform === 'darwin';
 
   const runtimeDir = resolveRuntimeDir();
   const commandFile = join(runtimeDir, 'command.json');
@@ -156,8 +164,50 @@ export function apply(ctx, rawConfig) {
   const announceDone = () => writeCommand('done', config.chimeOnDone ? 'done' : '');
   const announceAsk = () => writeCommand('ask', config.chimeOnAsk ? 'ask' : '');
 
+  const trackHelper = (child, label) => {
+    helper = child;
+    helperStartedAt = Date.now();
+    log(`${label} helper started pid=${child.pid ?? '?'}`);
+    child.on('exit', (code) => {
+      log(`${label} helper exited code=${code}`);
+      helper = null;
+      if (!disposed && Date.now() - helperStartedAt > 3000) {
+        setTimeout(() => {
+          if (!disposed && !helper) startHelper();
+        }, 2000);
+      }
+    });
+    child.on('error', (error) => {
+      log(`${label} helper spawn error: ${error?.message ?? error}`);
+      helper = null;
+    });
+  };
+
   const startHelper = () => {
     if (disposed || helper) return;
+
+    if (isMac) {
+      // Same command-file contract as Windows: the helper plays the WAV with
+      // /usr/bin/afplay and exits when this Host process disappears. Keep it
+      // shell-only so it also works when DSH runs under Electron, where
+      // process.execPath is the Electron binary rather than a Node runtime.
+      const args = [
+        MAC_HELPER_SCRIPT,
+        String(process.pid),
+        commandFile,
+        DONE_WAV,
+        ASK_WAV,
+        String(Math.max(0.15, Math.min(2, config.helperPollMs / 1000)).toFixed(3)),
+      ];
+      try {
+        const child = spawn('/bin/sh', args, { stdio: 'ignore' });
+        trackHelper(child, 'macOS');
+      } catch (error) {
+        log(`macOS helper spawn threw: ${error?.message ?? error}`);
+      }
+      return;
+    }
+
     const args = [
       '-NoProfile',
       '-NonInteractive',
@@ -182,24 +232,9 @@ export function apply(ctx, rawConfig) {
     ];
     try {
       const child = spawn('powershell.exe', args, { windowsHide: true, stdio: 'ignore' });
-      helper = child;
-      helperStartedAt = Date.now();
-      log(`helper started pid=${child.pid ?? '?'}`);
-      child.on('exit', (code) => {
-        log(`helper exited code=${code}`);
-        helper = null;
-        if (!disposed && Date.now() - helperStartedAt > 3000) {
-          setTimeout(() => {
-            if (!disposed && !helper) startHelper();
-          }, 2000);
-        }
-      });
-      child.on('error', (error) => {
-        log(`helper spawn error: ${error?.message ?? error}`);
-        helper = null;
-      });
+      trackHelper(child, 'Windows');
     } catch (error) {
-      log(`helper spawn threw: ${error?.message ?? error}`);
+      log(`Windows helper spawn threw: ${error?.message ?? error}`);
     }
   };
 
@@ -353,5 +388,5 @@ export function apply(ctx, rawConfig) {
     };
   }, 'task-chime-badge: helper lifetime');
 
-  log('plugin applied');
+  log(`plugin applied on ${platform}`);
 }

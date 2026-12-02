@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Task chime and badge",
-    "description": "Chimes when a turn finishes and marks the taskbar button: green for a finished task, amber while a question or approval waits for you. Reading (focusing the window) dismisses it. Turns started from an IM bot (WeChat, Feishu, ...) are ignored."
+    "description": "Chimes when a turn finishes or the agent waits for your answer. Windows also marks the taskbar button (green / amber); macOS plays sound only and does not change the Dock badge. Turns started from an IM bot (WeChat, Feishu, ...) are ignored."
   }
 }
