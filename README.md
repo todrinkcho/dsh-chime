@@ -23,7 +23,7 @@ Verified on macOS 26.4 (Apple Silicon, arm64) with DSH 0.2.2-rc.5.
 
 - Sound only: `assets/done.wav` and `assets/ask.wav` are played with `/usr/bin/afplay`.
 - No Dock badge. This Host half does not receive Electron's `app` object, and setting a badge through `osascript` would not be the app's real Dock badge, so it is deliberately omitted instead of simulated.
-- The macOS helper is `helper/chime-macos.sh`. It reads the same JSON command file as the Windows helper and exits with the Host process, so it cannot become an orphan.
+- The macOS helper is `helper/chime-macos.sh`. It reads the same JSON command file as the Windows helper and exits with the Host process, so it cannot become an orphan. Playback runs in the background, so a 1.5 s chime never stalls the poll loop; two tones queue instead of overlapping or overwriting each other.
 - `processName` is Windows-only and is ignored on macOS.
 
 ## Install

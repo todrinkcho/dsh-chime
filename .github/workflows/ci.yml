@@ -41,3 +41,15 @@ jobs:
           }
           if ($missing) { Write-Error "missing files: $($missing -join ', ')"; exit 1 }
           Write-Host 'manifest paths ok'
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax-check the macOS helper
+        run: |
+          sh -n helper/chime-macos.sh
+          sh -n helper/chime-macos.test.sh
+          echo 'sh syntax ok'
+      - name: Test the macOS helper
+        run: sh helper/chime-macos.test.sh

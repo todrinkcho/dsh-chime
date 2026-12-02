@@ -23,7 +23,7 @@ IM 机器人（微信 / 飞书 / 钉钉等，经 dsh-im 接入）发起的回复
 
 - 只有声音：`assets/done.wav` / `assets/ask.wav` 由 `/usr/bin/afplay` 播放。
 - 不做 Dock 角标。Host 半边拿不到 Electron 的 `app` 对象，用 `osascript` 改的也不是应用真正的 Dock 角标，所以宁可明确不做，也不假装能做。
-- macOS 助手是 `helper/chime-macos.sh`：读同一份 JSON 命令文件，宿主进程退出它就退出，不会留孤儿进程。
+- macOS 助手是 `helper/chime-macos.sh`：读同一份 JSON 命令文件，宿主进程退出它就退出，不会留孤儿进程。声音在后台播放，1.5 秒的提示音不会卡住轮询；两段提示音会排队，不会叠加，也不会互相覆盖。
 - `processName` 只在 Windows 生效，macOS 忽略。
 
 ## 安装
@@ -77,7 +77,7 @@ IM 机器人（微信 / 飞书 / 钉钉等，经 dsh-im 接入）发起的回复
   - `user-questions/request` / `approval/request` 在 `next()` 前后包一层：Windows 进入等待亮黄点、答完/取消后清掉；macOS 播放提问提示音。
 - 每次状态变化只写一个 JSON 命令文件 `$DSH_HOME/cache/task-chime-badge/command.json`（默认 `~/.dsh/cache/...`），带时间戳递增的 `seq`，先写临时文件再改名，读者不会读到半截。
 - `helper/taskbar-helper.ps1`（Windows）是一个隐藏的常驻 PowerShell 进程：轮询命令文件，用 COM 接口 `ITaskbarList3` 打叠加图标，用 `winmm!PlaySound` 播 WAV，并监视前台窗口；宿主进程一消失它自己退出。没有 socket、不联网、不要管理员权限、不动系统提示音。
-- `helper/chime-macos.sh`（macOS）轮询同一份命令文件，用 `/usr/bin/afplay` 播放对应的 WAV；宿主进程一消失它就退出。没有角标、不联网、不动系统声音设置。
+- `helper/chime-macos.sh`（macOS）轮询同一份命令文件，用 `/usr/bin/afplay` 播放对应的 WAV；播放走后台，轮询不停，两段提示音会排队；宿主进程一消失它就退出。没有角标、不联网、不动系统声音设置。
 - 两个声音是合成出来的 WAV（`assets/done.wav`、`assets/ask.wav`），所以既不依赖也不修改你的系统声音方案。
 
 ## 限制
